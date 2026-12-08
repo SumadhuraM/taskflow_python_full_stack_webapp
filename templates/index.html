@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Full-Stack Task Manager</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">TF</div>
+        <div>
+          <h1>TaskFlow</h1>
+         
+        </div>
+      </div>
+
+      <div id="user-bar" class="user-bar hidden">
+        <span class="user-pill">Signed in as <strong id="current-username"></strong></span>
+        <button id="new-task-btn" class="btn btn-primary" type="button">+ New Task</button>
+        <button id="logout-btn" class="btn btn-secondary" type="button">Logout</button>
+      </div>
+    </header>
+
+    <section id="auth-section" class="auth-wrapper hidden" aria-label="Account authentication">
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button id="tab-login" class="tab active" type="button" data-mode="login">Sign In</button>
+          <button id="tab-register" class="tab" type="button" data-mode="register">Create Account</button>
+        </div>
+
+        <h2 id="auth-heading" class="auth-heading">Sign in to TaskFlow</h2>
+        <p class="auth-subtext">
+          Each user has private tasks stored securely with hashed passwords and signed session cookies.
+        </p>
+
+        <form id="auth-form" novalidate>
+          <div class="field">
+            <label for="auth-username">Username</label>
+            <input
+              id="auth-username"
+              class="input"
+              type="text"
+              autocomplete="username"
+              maxlength="30"
+              placeholder="e.g., demo or alice_dev"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="auth-password">Password</label>
+            <input
+              id="auth-password"
+              class="input"
+              type="password"
+              autocomplete="current-password"
+              maxlength="128"
+              placeholder="Minimum 6 characters"
+              required
+            />
+          </div>
+          <p id="auth-error" class="form-error hidden" role="alert"></p>
+          <button id="auth-submit-btn" class="btn btn-primary btn-full" type="submit">Sign In</button>
+        </form>
+
+        <div class="demo-hint">
+          <span>Starter demo account: <code>demo</code> / <code>demo1234</code></span>
+          <button id="fill-demo-btn" class="btn-link" type="button">Fill demo credentials</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="dashboard-section" class="hidden">
+      <section class="stats-grid" aria-label="Task summary">
+        <article class="stat-card">
+          <span class="stat-label">Total Tasks</span>
+          <strong id="stat-total" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">To Do</span>
+          <strong id="stat-todo" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">In Progress</span>
+          <strong id="stat-in-progress" class="stat-value accent-amber">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Completed</span>
+          <strong id="stat-done" class="stat-value accent-green">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Overdue</span>
+          <strong id="stat-overdue" class="stat-value accent-red">0</strong>
+        </article>
+      </section>
+
+      <section class="toolbar" aria-label="Filter and search tasks">
+        <div class="status-tabs" role="tablist" aria-label="Filter by status">
+          <button class="tab active" data-status="" type="button">All</button>
+          <button class="tab" data-status="todo" type="button">To Do</button>
+          <button class="tab" data-status="in_progress" type="button">In Progress</button>
+          <button class="tab" data-status="done" type="button">Done</button>
+        </div>
+
+        <div class="controls">
+          <input
+            id="search-input"
+            class="input"
+            type="search"
+            placeholder="Search title, notes, category..."
+            aria-label="Search tasks"
+          />
+          <select id="priority-filter" class="select" aria-label="Filter by priority">
+            <option value="">All Priorities</option>
+            <option value="high">High Priority</option>
+            <option value="medium">Medium Priority</option>
+            <option value="low">Low Priority</option>
+          </select>
+          <select id="sort-select" class="select" aria-label="Sort tasks">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="priority">Highest Priority</option>
+            <option value="due_date">Earliest Due Date</option>
+          </select>
+        </div>
+      </section>
+
+      <main>
+        <div id="task-list" class="task-list" aria-live="polite"></div>
+        <div id="empty-state" class="empty-state hidden">
+          <p>No tasks match your current filters.</p>
+          <button id="empty-create-btn" class="btn btn-secondary" type="button">
+            Create a task
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="task-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">New Task</h2>
+        <button id="close-modal-btn" class="icon-btn" type="button" aria-label="Close dialog">&times;</button>
+      </div>
+      <form id="task-form" novalidate>
+        <input id="task-id" type="hidden" />
+        <div class="field">
+          <label for="task-title">Title <span class="required">*</span></label>
+          <input id="task-title" class="input" type="text" maxlength="120" required placeholder="e.g., Build user profile API" />
+        </div>
+        <div class="field">
+          <label for="task-description">Description</label>
+          <textarea id="task-description" class="input textarea" rows="3" maxlength="1000" placeholder="Optional details, acceptance criteria, or notes..."></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="task-status">Status</label>
+            <select id="task-status" class="select">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority" class="select">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="task-category">Category</label>
+            <input id="task-category" class="input" type="text" maxlength="40" placeholder="General, Backend, Frontend..." />
+          </div>
+          <div class="field">
+            <label for="task-due-date">Due Date</label>
+            <input id="task-due-date" class="input" type="date" />
+          </div>
+        </div>
+        <p id="form-error" class="form-error hidden" role="alert"></p>
+        <div class="modal-actions">
+          <button id="cancel-modal-btn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="save-task-btn" class="btn btn-primary" type="submit">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
